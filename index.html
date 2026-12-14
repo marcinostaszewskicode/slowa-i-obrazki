@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Słowa i obrazki</title>
+<meta name="claude:search" content="Polska gra przeglądarkowa dla uczniów klasy 1 uczących się czytać. Dziecko czyta słowa lub zdanie i wybiera pasujące obrazki (emoji) w kratce, klawiaturą lub myszką. 45 poziomów w kremowej, jasnej oprawie, nagrodą jest prosty Snake.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbf1dc;--ink:#4a3b32;--card:#fffaf0;--edge:#e3cfa8;--coral:#e76f51;--teal:#2a9d8f;--gold:#f2b134;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Nunito","Trebuchet MS",sans-serif;font-weight:900;overflow-x:hidden}
+.screen{display:none;min-height:100%;padding:16px;flex-direction:column;align-items:center}
+.screen.on{display:flex}
+h1{font-size:clamp(34px,6vw,60px);margin:4px 0;color:var(--coral)}
+.sub{margin:0 0 14px;font-size:20px}
+#tiles{width:100%;max-width:1150px;display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px}
+@media(max-width:760px){.row{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.tile{font:inherit;color:inherit;background:var(--card);border:3px solid var(--edge);border-radius:18px;box-shadow:0 5px 0 var(--edge);min-height:78px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px}
+.tile .n{font-size:30px}.tile .st{font-size:17px;color:var(--gold);min-height:22px}
+.tile:hover:not(:disabled),.tile:focus-visible{outline:none;border-color:var(--teal);transform:translateY(-2px)}
+.tile.lock{opacity:.45;cursor:default}
+.tile.bonus{background:#ffd9a0;border-color:#e9953a;box-shadow:0 5px 0 #e9953a}.tile.bonus .n{font-size:34px}
+#bar{width:100%;max-width:900px;display:flex;justify-content:space-between;align-items:center;font-size:22px;margin-bottom:8px}
+#bar button{font:inherit;font-size:22px;background:var(--card);color:var(--ink);border:3px solid var(--edge);border-radius:14px;padding:2px 14px;cursor:pointer}
+#mode{font-size:38px}
+#text{background:var(--card);border:3px solid var(--edge);border-radius:24px;padding:14px 26px;font-size:clamp(26px,5vw,52px);text-align:center;max-width:900px;width:100%;margin-bottom:16px}
+#grid{display:grid;gap:10px;margin:auto 0}
+.ic{position:relative;display:flex;align-items:center;justify-content:center;background:#fffdf6;border:3px solid var(--edge);border-radius:22px;box-shadow:0 5px 0 var(--edge);user-select:none;cursor:pointer}
+.ic.cur{outline:5px dashed var(--coral);outline-offset:3px}
+.ic.sel{background:#d6f1ea;border-color:var(--teal);box-shadow:0 5px 0 var(--teal)}
+.ic.sel::after{content:"✓";position:absolute;top:-10px;right:-8px;width:30px;height:30px;border-radius:50%;background:var(--teal);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center}
+.btns{display:flex;gap:14px;margin-top:18px;flex-wrap:wrap;justify-content:center}
+.btns button{font:inherit;font-size:24px;background:var(--teal);color:#fff;border:0;border-radius:16px;padding:12px 30px;cursor:pointer;box-shadow:0 5px 0 #1d746a}
+.btns button.alt{background:var(--card);color:var(--ink);box-shadow:0 5px 0 var(--edge);border:3px solid var(--edge)}
+.btns button:focus{outline:5px solid var(--coral);outline-offset:3px}
+#toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;background:#fff;border:6px solid var(--coral);border-radius:28px;padding:22px 48px;font-size:clamp(44px,8vw,76px);color:var(--coral);opacity:0;pointer-events:none;transition:opacity .2s;text-align:center;max-width:94vw}
+#flash{position:fixed;inset:0;z-index:6;pointer-events:none}
+#flash::before{content:"";position:absolute;inset:0;background:#3fcf6a;opacity:0;z-index:-1}
+#praise{min-height:64px;display:flex;align-items:center;justify-content:center;font-size:clamp(30px,6vw,56px);color:var(--teal);text-align:center;opacity:0;margin-bottom:6px}
+#praise.go{animation:praiseTxt .9s forwards}
+#flash.go::before{animation:praiseBg .45s forwards}
+@keyframes praiseBg{0%{opacity:0}30%{opacity:.85}100%{opacity:0}}
+@keyframes praiseTxt{0%{opacity:0;transform:scale(.7)}20%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+#toast.show{opacity:1}
+#sum h2{font-size:clamp(30px,5vw,54px);color:var(--coral);margin:8vh 0 10px}
+#stars{display:flex;gap:14px;font-size:clamp(70px,16vw,140px);line-height:1}
+.s1{color:var(--gold)}.s0{color:#e8dcc0}
+#stext{background:var(--card);border:3px solid var(--edge);border-radius:20px;padding:10px 22px;font-size:clamp(24px,4.5vw,44px);text-align:center;max-width:900px;margin-bottom:14px}
+#stext .got{color:var(--teal)}#stext .nx{text-decoration:underline;text-decoration-color:var(--coral);text-decoration-thickness:4px}
+#sboard{display:grid;border:4px solid var(--edge);border-radius:14px;overflow:hidden;margin:auto 0}
+.sc{position:relative;background:#fff4d6}.sc.alt{background:#f8e8c4}
+.sb{position:absolute;inset:6px;border-radius:12px;background:var(--teal)}
+.sh{position:absolute;inset:3px;border-radius:16px;background:#1d746a;display:flex;align-items:center;justify-content:center;font-size:30px}
+.pc{position:absolute;inset:4px;z-index:2;display:flex;align-items:center;justify-content:center;white-space:nowrap;background:#fff;border:2px solid var(--edge);border-radius:10px;box-shadow:0 2px 0 var(--edge)}
+.lbl{position:absolute;z-index:3;top:-6px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--coral);color:#fff;border-radius:10px;padding:2px 10px;font-size:15px}
+</style>
+</head>
+<body>
+
+<div id="menu" class="screen on">
+  <h1>Słowa i obrazki</h1>
+  <p class="sub">Przeczytaj i wybierz właściwe obrazki.</p>
+  <div id="tiles"></div>
+</div>
+
+<div id="game" class="screen">
+  <div id="bar"><button id="back" title="Menu (Esc)">⬅</button><span id="lvl"></span><span id="mode"></span></div>
+  <div id="text"></div>
+  <div id="praise"></div>
+  <div id="grid"></div>
+  <div class="btns"><button id="chk">Sprawdź</button></div>
+</div>
+
+<div id="snake" class="screen">
+  <div id="bar2" style="width:100%;max-width:900px;margin-bottom:8px"><button class="tile" id="back2" style="min-height:0;padding:2px 14px;font-size:22px;display:inline-block">⬅</button></div>
+  <div id="stext"></div>
+  <div id="sboard"></div>
+</div>
+
+<div id="sum" class="screen">
+  <h2>Brawo!</h2>
+  <div id="stars"></div>
+  <div class="btns" id="sumBtns"></div>
+</div>
+<div id="toast"></div>
+<div id="flash"></div>
+
+<script>
+/* =====================================================================
+   DANE — łatwe do edycji.
+   Każde słowo, które ma mieć obrazek, zapisujemy jako: słowo{emoji}
+   Klucz = liczba obrazków do znalezienia (poziomy 1–9). Na każdym poziomie
+   z danej grupy losowany jest jeden przykład z listy.
+   ===================================================================== */
+const DATA = {
+ 1:["kot{🐱}","pies{🐶}","dom{🏠}","jabłko{🍎}","kwiat{🌸}","rower{🚲}","ryba{🐟}","auto{🚗}","drzewo{🌳}","książka{📖}","lody{🍦}","słońce{☀️}","pociąg{🚂}","żyrafa{🦒}","pomidor{🍅}","samochód{🚙}","truskawka{🍓}","krokodyl{🐊}","bałwanek{⛄}","marchewka{🥕}","motocykl{🏍️}"],
+ 2:["Kot{🐱} i pies{🐶}","Jabłko{🍎}, gruszka{🍐}","Ryba{🐟} oraz ptak{🐦}","Auto{🚗} i rower{🚲}","Słońce{☀️} i księżyc{🌙}","Banan{🍌}, truskawka{🍓}"],
+ 3:["Kot{🐱}, pies{🐶} i ryba{🐟}","Jabłko{🍎}, banan{🍌} oraz gruszka{🍐}","Rower{🚲}, auto{🚗} i pociąg{🚂}","Róża{🌹}, tulipan{🌷} i słonecznik{🌻}","Strażak{👨‍🚒}, lekarz{🧑‍⚕️} i policjant{👮}"],
+ 4:["Chłopiec{👦} kopie piłkę{⚽} obok drzewa{🌳} i domu{🏠}.","Krowa{🐄} je trawę{🌱}, a koń{🐴} pije wodę{💧}.","Dziewczynka{👧} rysuje słońce{☀️}, kwiat{🌸} i dom{🏠}.","Tata{👨} jedzie rowerem{🚲} do lasu{🌲} z psem{🐶}.","Na stole stoją mleko{🥛}, ser{🧀}, chleb{🍞} i jajko{🥚}.","Pies{🐶} i kot{🐱} są w czerwonym{🔴} domu{🏠}.","Mama{👩} kupuje jabłka{🍎}, banany{🍌} i chleb{🍞}.","Ptak{🐦} siedzi na drzewie{🌳}, a ryba{🐟} pływa w wodzie{💧}."],
+ 5:["Mama{👩} gotuje zupę{🍲} z marchewki{🥕}, cebuli{🧅} i ziemniaka{🥔}.","Dzieci{🧒} jadą autobusem{🚌} i widzą słonia{🐘}, żyrafę{🦒} i lwa{🦁}.","Na łące{🌿} rosną kwiaty{🌸}, a nad nimi lata motyl{🦋}, pszczoła{🐝} i ptak{🐦}.","Policjant{👮} jedzie motorem{🏍️} przez miasto{🏙️}, most{🌉} i las{🌲}.","Strażak{👨‍🚒} z psem{🐶} jedzie autem{🚗} do sklepu{🏪} po jabłka{🍎}.","Dziecko{🧒} je banana{🍌} i pije mleko{🥛} pod drzewem{🌳} w słońcu{☀️}.","Kot{🐱} śpi na łóżku{🛏️} obok książki{📖}, lampy{💡} i misia{🧸}."],
+ 6:["Babcia{👵} piecze ciasto{🍰}, kupuje jajka{🥚}, mleko{🥛}, masło{🧈} i cukier{🍬}.","Pilot{🧑‍✈️} leci samolotem{✈️} nad morzem{🌊}, górami{⛰️}, lasem{🌲} i miastem{🏙️}.","Żaba{🐸} skacze do wody{💧}, a obok pływają ryba{🐟}, kaczka{🦆}, żółw{🐢} i łabędź{🦢}.","Dzieci{🧒} jedzą w szkole{🏫} kanapki{🥪}, jabłka{🍎}, banany{🍌} i piją sok{🧃}.","Rolnik{🧑‍🌾} jedzie traktorem{🚜} z jabłkami{🍎}, marchewką{🥕}, kapustą{🥬} i chlebem{🍞}.","Lekarz{🧑‍⚕️} i pilot{🧑‍✈️} jadą rowerem{🚲} do parku{🏞️}, gdzie rośnie drzewo{🌳} i kwiat{🌸}.","Ryba{🐟}, żółw{🐢}, krab{🦀} i rekin{🦈} pływają w morzu{🌊} pod słońcem{☀️}."],
+ 7:["Na farmie{🚜} mieszkają krowa{🐄}, koń{🐴}, świnia{🐷}, kura{🐔}, kaczka{🦆} i owca{🐑}.","W koszyku{🧺} leżą jabłko{🍎}, gruszka{🍐}, banan{🍌}, winogrona{🍇}, arbuz{🍉} i truskawka{🍓}.","Nauczyciel{🧑‍🏫} pokazuje dzieciom{🧒} książkę{📖}, lampę{💡}, kwiat{🌸}, misia{🧸} i piłkę{⚽}.","Zimą{❄️} dzieci{🧒} lepią bałwana{⛄}, jeżdżą na sankach{🛷}, piją herbatę{🍵} i jedzą ciastko{🍪} z miodem{🍯}.","Policjant{👮} widzi psa{🐶}, kota{🐱}, ptaka{🐦}, rybę{🐟}, konia{🐴}, krowę{🐄} i dom{🏠}.","Dzieci{🧒} jedzą lody{🍦}, jabłka{🍎}, banany{🍌} i tort{🎂} pod drzewem{🌳} w parku{🏞️}.","Autobus{🚌}, pociąg{🚂}, samolot{✈️}, statek{🚢}, rower{🚲} i auto{🚗} jadą do miasta{🏙️}."],
+ 8:["Rodzina{👪} jedzie samochodem{🚗} nad morze{🌊}, gdzie czekają piasek{🏖️}, słońce{☀️}, statek{🚢}, mewa{🐦} i lody{🍦}.","W lesie{🌲} widać wiewiórkę{🐿️}, jeża{🦔}, sarnę{🦌}, lisa{🦊}, sowę{🦉}, grzyby{🍄} i żołędzie{🌰}.","Kucharz{🧑‍🍳} kładzie na talerzu{🍽️} makaron{🍝}, pizzę{🍕}, sałatkę{🥗}, jajko{🥚}, ser{🧀} i ciastko{🍪}.","Dziadek{👴} siedzi w ogrodzie{🌳} z kotem{🐱}, czyta gazetę{📰}, pije herbatę{🍵}, a obok rosną róże{🌹}, tulipany{🌷} i słoneczniki{🌻}.","Mama{👩} i tata{👨} z dzieckiem{🧒} idą do sklepu{🏪} po chleb{🍞}, mleko{🥛}, ser{🧀} i jajka{🥚}.","Lew{🦁}, tygrys{🐯}, słoń{🐘}, małpa{🐒} i żyrafa{🦒} patrzą na zebrę{🦓}, niedźwiedzia{🐻} i kangura{🦘}.","Ogrodnik{🧑‍🌾} sadzi tulipany{🌷}, róże{🌹}, słoneczniki{🌻}, a obok rośnie drzewo{🌳}, grzyb{🍄}, trawa{🌱} i kaktus{🌵}."],
+ 9:["Na targu{🏪} sprzedają marchewki{🥕}, ogórki{🥒}, pomidory{🍅}, cebulę{🧅}, jabłka{🍎}, gruszki{🍐}, ser{🧀} i chleb{🍞}.","W zoo widać lwa{🦁}, tygrysa{🐯}, słonia{🐘}, żyrafę{🦒}, zebrę{🦓}, małpę{🐒}, niedźwiedzia{🐻}, kangura{🦘} i pandę{🐼}.","Mama{👩} kupuje w sklepie{🏪} chleb{🍞}, mleko{🥛}, masło{🧈}, jajka{🥚}, ser{🧀}, banany{🍌} i lody{🍦}.","Latem{☀️} jedziemy rowerem{🚲} przez las{🌲}, łąkę{🌿}, most{🌉} i wieś{🏡}, widzimy konia{🐴}, krowę{🐄} i owcę{🐑}.","Kucharz{🧑‍🍳} kroi cebulę{🧅}, marchewkę{🥕}, ogórek{🥒}, pomidor{🍅}, a na stole leżą ser{🧀}, jajko{🥚}, chleb{🍞} i ryba{🐟}.","W lesie{🌲} mieszkają lis{🦊}, wilk{🐺}, jeleń{🦌}, niedźwiedź{🐻}, sowa{🦉}, zając{🐰} i jeż{🦔}, a nad nimi świeci księżyc{🌙}.","Piekarz{🧑‍🍳} piecze chleb{🍞}, ciasto{🍰}, bułki{🥖}, a dzieci{🧒} kupują lody{🍦}, jabłka{🍎}, mleko{🥛} i sok{🧃}."]
+};
+const EXTRA = ["🟢","🔵","🟡","🟣","🐴","🐮","🐷","🍇","🍉","🚁","🏰","⚽"];  // dodatkowe obrazki-zmylacze
+/* Gra w nagrodę (Snake). Nagroda 1 losuje słowo ok. 8 liter z DATA[1] (+ lista poniżej),
+   nagrody 2–5 losują zdania z odpowiedniej listy. Bez imion — tylko pierwsza litera wielka. */
+const REWARD = {
+ 2:["Mama i tata idą z psem do lasu.","Mama ma psa, a tata ma kota.","Kot śpi na łóżku i je ser."],
+ 3:["Dziś ja i mama idziemy do kina z tatą.","Mój brat ma nowy rower i jeździ szybko.","W lesie mieszka duży brązowy miś i lis."],
+ 4:["Nauczyciel czyta dzieciom ciekawą książkę o dużym krokodylu w szkole.","Dziewczynka z balonem idzie do przedszkola razem z mamą.","Pomarańcza i czekolada leżą na stole obok małej wiewiórki."]
+};
+const MESSAGES = ["Spróbuj jeszcze raz","Prawie dobrze","Niezupełnie","Jeszcze raz!","Blisko!","Popatrz jeszcze raz","Coś się nie zgadza","Spróbuj inaczej"];
+const REWARD_LIMIT = 2, REWARD_WINDOW = 5 * 60 * 1000;   // 2 razy na 5 minut
+/* ===================================================================== */
+
+const $ = s => document.querySelector(s);
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const modeOf = L => Math.floor((L - 1) / 2) % 2 === 0 ? "key" : "mouse";
+const ICON = { key: "⌨️", mouse: "🖱️" };
+const groupOf = L => { let n = 1, r = L; while (r > n) { r -= n; n++; } return n; };
+const parse = s => { const icons = []; const text = s.replace(/\{([^}]+)\}/g, (_, e) => { icons.push(e); return ""; }); return { text, icons }; };
+const POOL = [...new Set([...Object.values(DATA).flat().join("").matchAll(/\{([^}]+)\}/g)].map(m => m[1]).concat(EXTRA))];
+
+let S = { done: {}, plays: [] };
+try { S = Object.assign(S, JSON.parse(localStorage.getItem("slowaObrazki") || "{}")); } catch (e) {}
+const save = () => { try { localStorage.setItem("slowaObrazki", JSON.stringify(S)); } catch (e) {} };
+
+let screen = "menu", cur = {}, sn = null, snTimer = null, tt;
+function show(id) { screen = id; document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); }
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1600); }
+
+/* ---------- menu ---------- */
+function menu() {
+  stopSnake(); show("menu");
+  const t = $("#tiles"); t.innerHTML = "";
+  for (let r = 0; r < 5; r++) {
+    const row = document.createElement("div"); row.className = "row";
+    for (let i = 1; i <= 9; i++) {
+      const L = r * 9 + i, open = L === 1 || S.done[L - 1], d = S.done[L];
+      const b = document.createElement("button");
+      b.className = "tile" + (open ? "" : " lock"); b.disabled = !open;
+      b.innerHTML = `<span class="n">${L}</span><span class="st">${d ? "★".repeat(d.s) : open ? "" : "🔒"}</span>`;
+      b.onclick = () => start(L); row.appendChild(b);
+    }
+    const rowDone = [...Array(9)].every((_, i) => S.done[r * 9 + i + 1]);
+    const rb = document.createElement("button");
+    rb.className = "tile bonus" + (rowDone ? "" : " lock"); rb.disabled = !rowDone;
+    rb.innerHTML = `<span class="n">🐍</span><span class="st"></span>`;
+    rb.onclick = () => startReward(r + 1); row.appendChild(rb);
+    t.appendChild(row);
+  }
+}
+
+/* ---------- zwykłe poziomy ---------- */
+function start(L) {
+  const ex = parse(rnd(DATA[groupOf(L)]));
+  const targets = new Set(ex.icons);
+  const decoys = shuffle(POOL.filter(e => !targets.has(e))).slice(0, ex.icons.length);
+  const icons = shuffle([...ex.icons, ...decoys]);
+  const rows = Math.ceil(icons.length / 6), cols = Math.ceil(icons.length / rows);
+  cur = { L, text: ex.text, targets, icons, cols, rows, mode: modeOf(L), pos: 0, sel: new Set(), err: 0, t0: Date.now() };
+  show("game"); render();
+}
+function render() {
+  if (screen !== "game") return;
+  const g = $("#grid"), W = Math.min(innerWidth - 32, 900), H = innerHeight - 400;
+  const c = Math.max(56, Math.min(140, W / cur.cols - 10, H / cur.rows - 10));
+  g.style.gridTemplateColumns = `repeat(${cur.cols},${c}px)`; g.style.fontSize = c * .6 + "px"; g.innerHTML = "";
+  cur.icons.forEach((e, i) => {
+    const d = document.createElement("div");
+    d.className = "ic" + (cur.sel.has(i) ? " sel" : "") + (cur.mode === "key" && i === cur.pos ? " cur" : "");
+    d.style.height = c + "px"; d.textContent = e;
+    d.onclick = () => { if (cur.mode === "mouse") toggle(i); };
+    g.appendChild(d);
+  });
+  $("#text").textContent = cur.text; $("#lvl").textContent = "Poziom " + cur.L; $("#mode").textContent = ICON[cur.mode];
+}
+function toggle(i) { cur.sel.has(i) ? cur.sel.delete(i) : cur.sel.add(i); render(); }
+function mv(dx, dy) {
+  const c = cur.pos % cur.cols, r = Math.floor(cur.pos / cur.cols), nc = c + dx, nr = r + dy, np = nr * cur.cols + nc;
+  if (nc < 0 || nc >= cur.cols || nr < 0 || np >= cur.icons.length) return;
+  cur.pos = np; render();
+}
+function check() {
+  const ok = cur.sel.size === cur.targets.size && [...cur.sel].every(i => cur.targets.has(cur.icons[i]));
+  if (cur.busy) return;
+  if (ok) { cur.busy = true; praise(); setTimeout(() => { if (screen === "game") finish(); }, 900); return; }
+  cur.err++; toast(rnd(MESSAGES));
+}
+const PRAISE = ["Świetnie!", "Bardzo dobrze!", "OK!", "Dokładnie tak!", "Wspaniale!", "O to chodziło!"];
+function praise() { const f = $("#flash"), p = $("#praise"); p.textContent = rnd(PRAISE); for (const x of [f, p]) { x.classList.remove("go"); void x.offsetWidth; x.classList.add("go"); } }
+function showSum(starsHtml, btns) {
+  $("#stars").innerHTML = starsHtml;
+  const nb = $("#sumBtns"); nb.innerHTML = "";
+  btns.forEach(([txt, fn, alt]) => { const b = document.createElement("button"); b.textContent = txt; if (alt) b.className = "alt"; b.onclick = fn; nb.appendChild(b); });
+  show("sum"); nb.firstChild.focus();
+}
+function finish() {
+  const n = cur.err === 0 ? 3 : cur.err <= 2 ? 2 : 1, ms = Date.now() - cur.t0, p = S.done[cur.L];
+  S.done[cur.L] = { s: Math.max(p ? p.s : 0, n), t: p ? Math.min(p.t, ms) : ms }; save();
+  const L = cur.L, btns = [];
+  if (L < 45) btns.push(["Dalej ▶", () => start(L + 1)]);
+  btns.push(["Jeszcze raz ↻", () => start(L), true], ["Menu", menu, true]);
+  showSum([1, 2, 3].map(i => `<span class="${i <= n ? "s1" : "s0"}">★</span>`).join(""), btns);
+}
+
+/* ---------- nagroda: Snake 7x7 ---------- */
+function startReward(r) {
+  const now = Date.now(), recent = S.plays.filter(p => now - p.at < REWARD_WINDOW);
+  if (recent.length >= REWARD_LIMIT) {
+    const w = Math.ceil((recent[recent.length - REWARD_LIMIT].at + REWARD_WINDOW - now) / 1000);
+    return toast(`Poczekaj jeszcze ${Math.floor(w / 60)}:${String(w % 60).padStart(2, "0")}`);
+  }
+  S.plays.push({ at: now, dur: 0 }); S.plays = S.plays.slice(-20); save();
+  let parts;
+  if (r === 1) {
+    const w = rnd(DATA[1].map(x => parse(x).text).filter(x => x.length >= 7 && x.length <= 9));
+    parts = [...w]; parts[0] = parts[0].toUpperCase(); parts[parts.length - 1] += ".";
+  } else parts = rnd(REWARD[Math.min(r, 4)]).split(" ");
+  const cells = shuffle([...Array(49).keys()].filter(i => i !== 24));
+  sn = { r, parts, next: 0, body: [{ x: 3, y: 3 }], dir: { x: 1, y: 0 }, nd: { x: 1, y: 0 }, wrong: {}, t0: now, play: S.plays[S.plays.length - 1],
+         pieces: parts.map((t, i) => ({ t, x: cells[i] % 7, y: Math.floor(cells[i] / 7) })) };
+  show("snake"); drawSnake();
+  clearInterval(snTimer); snTimer = setInterval(tick, 420);
+}
+function stopSnake() {
+  clearInterval(snTimer); snTimer = null;
+  if (sn && sn.play) { sn.play.dur = Date.now() - sn.t0; save(); sn.play = null; }
+}
+function tick() {
+  const h = sn.body[sn.body.length - 1]; sn.dir = sn.nd;
+  const nh = { x: (h.x + sn.dir.x + 7) % 7, y: (h.y + sn.dir.y + 7) % 7 };
+  sn.body.push(nh); let grow = false;
+  const pi = sn.pieces.findIndex(p => p.x === nh.x && p.y === nh.y);
+  if (pi >= 0) {
+    if (sn.pieces[pi].t === sn.parts[sn.next]) { sn.pieces.splice(pi, 1); sn.next++; grow = true; }
+    else sn.wrong[nh.x + "," + nh.y] = Date.now() + 900;
+  }
+  if (!grow) sn.body.shift();
+  drawSnake();
+  if (sn.next >= sn.parts.length) {
+    const r = sn.r; stopSnake();
+    showSum("🐍🎉", [["Menu", menu], ["Jeszcze raz ↻", () => startReward(r), true]]);
+  }
+}
+function drawSnake() {
+  const b = $("#sboard"), c = Math.max(48, Math.min(92, (innerWidth - 30) / 7, (innerHeight - 220) / 7));
+  b.style.gridTemplateColumns = `repeat(7,${c}px)`; b.style.gridAutoRows = c + "px";
+  const maxl = Math.max(1, ...sn.pieces.map(p => p.t.length)), fs = Math.max(12, Math.min(c * .42, c * .92 / maxl / .6)), now = Date.now();
+  let h = "";
+  for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) {
+    const bi = sn.body.findIndex(s => s.x === x && s.y === y), head = bi >= 0 && bi === sn.body.length - 1;
+    const p = sn.pieces.find(q => q.x === x && q.y === y);
+    h += `<div class="sc${(x + y) % 2 ? " alt" : ""}">${bi >= 0 ? `<div class="${head ? "sh" : "sb"}">${head ? "🐍" : ""}</div>` : ""}${p ? `<div class="pc" style="font-size:${fs}px">${p.t}</div>` : ""}${sn.wrong[x + "," + y] > now ? `<div class="lbl">to nie to</div>` : ""}</div>`;
+  }
+  b.innerHTML = h;
+  $("#stext").innerHTML = sn.parts.map((t, i) => `<span class="${i < sn.next ? "got" : i === sn.next ? "nx" : ""}">${t}</span>`).join(sn.r === 1 ? "" : " ");
+}
+
+/* ---------- klawisze ---------- */
+const DIRS = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
+addEventListener("keydown", e => {
+  const k = e.code;
+  if (k === "Escape" && screen !== "menu") return menu();
+  const d = DIRS[k];
+  if (screen === "sum" && d) {
+    e.preventDefault();
+    const bs = [...$("#sumBtns").children], i = bs.indexOf(document.activeElement), step = (d[0] + d[1]) < 0 ? -1 : 1;
+    bs[i < 0 ? 0 : (i + step + bs.length) % bs.length].focus();
+    return;
+  }
+  if (screen === "snake") {
+    if (d) { e.preventDefault(); if (!(sn.body.length > 1 && d[0] === -sn.dir.x && d[1] === -sn.dir.y)) sn.nd = { x: d[0], y: d[1] }; }
+    return;
+  }
+  if (screen !== "game") return;
+  if (k === "Enter") { e.preventDefault(); if (!e.repeat) check(); return; }
+  if (cur.mode !== "key") return;
+  if (d) { e.preventDefault(); mv(...d); }
+  else if (k === "Space") { e.preventDefault(); toggle(cur.pos); }
+});
+$("#back").onclick = menu; $("#back2").onclick = menu; $("#chk").onclick = check;
+addEventListener("resize", () => { render(); if (screen === "snake") drawSnake(); });
+menu();
+</script>
+</body>
+</html>
